@@ -36,6 +36,7 @@ import app.aaps.core.interfaces.plugin.ActivePlugin
 import app.aaps.core.interfaces.profile.EffectiveProfile
 import app.aaps.core.interfaces.profile.ProfileFunction
 import app.aaps.core.interfaces.profile.ProfileUtil
+import app.aaps.core.interfaces.pump.VirtualPump
 import app.aaps.core.interfaces.profiling.Profiler
 import app.aaps.core.interfaces.rx.bus.RxBus
 import app.aaps.core.interfaces.rx.events.EventAutosensCalculationFinished
@@ -50,6 +51,7 @@ import app.aaps.core.objects.aps.IsfForCarbs
 import app.aaps.core.objects.extensions.combine
 import app.aaps.core.objects.workflow.WorkOutcome
 import app.aaps.workflow.iob.fromCarbs
+import app.aaps.workflow.iob.simulationFallbackImpact
 import dev.zacsweers.metro.Inject
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -384,6 +386,8 @@ class PrepareGraphDataRunner(
                 }
                 // Use exclusive start (+1ms) to avoid double-counting carbs at window boundaries
                 // when consecutive 5-min windows share a boundary timestamp (issue #4596)
+                // This new setting is never used with a physical pump. The simulation APK also excludes all physical drivers.
+                val simulationRate = if (activePlugin.activePumpInternal is VirtualPump) preferences.get(DoubleKey.SimulationMinCarbAbsorptionRate) else 0.0
                 val recentCarbTreatments = carbsForBucket(windowCarbs, bgTime)
                 for (recentCarbTreatment in recentCarbTreatments) {
                     autosensData.carbsFromBolus += recentCarbTreatment.amount
@@ -391,14 +395,16 @@ class PrepareGraphDataRunner(
                     if (recentCarbTreatment.amount > 0) {
                         val sensForCarbs = carbsIsf.isfMgdl(profile, recentCarbTreatment.timestamp)
                         val ic = profile.getIc(recentCarbTreatment.timestamp)
-                        autosensData.activeCarbsList.add(fromCarbs(recentCarbTreatment, isOref1 = true, isAAPSOrWeighted, sensForCarbs, ic, aapsLogger, dateUtil, preferences))
+                        autosensData.activeCarbsList.add(fromCarbs(recentCarbTreatment, isOref1 = true, isAAPSOrWeighted, sensForCarbs, ic, aapsLogger, dateUtil, preferences, simulationRate))
                     }
                     autosensData.pastSensitivity += "[" + decimalFormatter.to0Decimal(recentCarbTreatment.amount) + "g]"
                 }
 
                 // if we are absorbing carbs
                 if (previous != null && previous.cob > 0) {
-                    val totalMinCarbsImpact = preferences.get(DoubleKey.ApsSmbMin5MinCarbsImpact)
+                    val totalMinCarbsImpact = simulationFallbackImpact(
+                        preferences.get(DoubleKey.ApsSmbMin5MinCarbsImpact), simulationRate, sens, profile.getIc(bgTime)
+                    )
                     val ci = max(deviation, totalMinCarbsImpact)
                     if (ci != deviation) autosensData.failOverToMinAbsorptionRate = true
                     autosensData.this5MinAbsorption = ci * profile.getIc(bgTime) / sens
