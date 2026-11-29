@@ -9,6 +9,8 @@ import app.aaps.core.interfaces.configuration.Config
 import app.aaps.core.interfaces.db.PersistenceLayer
 import app.aaps.core.interfaces.iob.IobCobCalculator
 import app.aaps.core.interfaces.overview.SensitivityOverview
+import app.aaps.core.interfaces.overview.graph.AbsIobGraphData
+import app.aaps.core.interfaces.overview.graph.GraphDataPoint
 import app.aaps.core.interfaces.overview.graph.OverviewDataCache
 import app.aaps.core.interfaces.resources.TextResolver
 import app.aaps.core.interfaces.rx.bus.RxBus
@@ -20,6 +22,7 @@ import app.aaps.core.ui.extensions.displayText
 import dev.zacsweers.metro.Assisted
 import dev.zacsweers.metro.AssistedFactory
 import dev.zacsweers.metro.AssistedInject
+import kotlin.time.Clock
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -32,7 +35,7 @@ import kotlinx.coroutines.launch
 @Stable
 @AssistedInject
 class ChipsViewModel(
-    @Assisted cache: OverviewDataCache,
+    @Assisted private val cache: OverviewDataCache,
     private val iobCobCalculator: IobCobCalculator,
     private val loop: Loop,
     private val config: Config,
@@ -56,13 +59,14 @@ class ChipsViewModel(
         }
     }.shareIn(viewModelScope, SharingStarted.WhileSubscribed(5000), replay = 1)
 
-    val iobUiState: StateFlow<IobUiState> = iobCobTicker.combine(cache.iobGraphFlow) { _, _ ->
+    val iobUiState: StateFlow<IobUiState> = combine(iobCobTicker, cache.iobGraphFlow, cache.absIobGraphFlow) { _, _, absGraph ->
         val bolusIob = iobCobCalculator.calculateIobFromBolus().round()
         val basalIob = iobCobCalculator.calculateIobFromTempBasalsIncludingConvertedExtended().round()
         val total = bolusIob.iob + basalIob.basaliob
         IobUiState(
             text = rh.gs(InterfacesStrings.format_insulin_units, total),
-            iobTotal = total
+            iobTotal = total,
+            absText = absoluteIobText(absGraph, Clock.System.now().toEpochMilliseconds())
         )
     }.stateIn(
         scope = viewModelScope,
@@ -122,6 +126,13 @@ class ChipsViewModel(
         )
     }
 
+    private fun absoluteIobText(graph: AbsIobGraphData, now: Long): String {
+        val sample = recentAbsoluteIobPoint(graph, now)
+            ?: return "ABS: ${rh.gs(CoreUiStrings.value_unavailable_short)}"
+        val ageMinutes = (now - sample.timestamp) / 60_000L
+        return "ABS: ${rh.gs(InterfacesStrings.format_insulin_units, sample.value)} (${ageMinutes} min)"
+    }
+
     fun showIobInfo() {
         viewModelScope.launch {
             val bolusIob = iobCobCalculator.calculateIobFromBolus().round()
@@ -133,7 +144,7 @@ class ChipsViewModel(
                 CoreUiStrings.iob to total
             ).joinToString("\n") { (label, insulin) ->
                 rh.gs(InterfacesStrings.confirmation_line, rh.gs(label), rh.gs(InterfacesStrings.format_insulin_units, insulin))
-            }
+            } + "\n" + absoluteIobText(cache.absIobGraphFlow.value, Clock.System.now().toEpochMilliseconds())
             rxBus.send(
                 EventShowDialog.Ok(
                     title = rh.gs(CoreUiStrings.iob),
@@ -143,3 +154,9 @@ class ChipsViewModel(
         }
     }
 }
+
+/** Only display a recent, finite historical graph sample; never substitute zero for missing data. */
+internal fun recentAbsoluteIobPoint(graph: AbsIobGraphData, now: Long): GraphDataPoint? =
+    graph.latestHistorical?.takeIf {
+        it.timestamp <= now && now - it.timestamp <= 10 * 60_000L && it.value.isFinite() && it.value >= 0.0
+    }
