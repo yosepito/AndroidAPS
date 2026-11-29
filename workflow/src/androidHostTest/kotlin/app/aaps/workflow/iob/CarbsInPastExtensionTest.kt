@@ -10,6 +10,33 @@ import org.mockito.kotlin.whenever
 class CarbsInPastExtensionTest : TestBaseWithProfile() {
 
     @Test
+    fun `simulation rate is in grams per hour independently of valid CSF`() {
+        for (rate in listOf(1.0, 25.0, 30.0, 35.0, 40.0)) {
+            for ((sens, ic) in listOf(32.5 to 5.0, 120.0 to 15.0, 40.0 to 10.0)) {
+                val impact = simulationFallbackImpact(8.0, rate, sens, ic)
+                Assertions.assertEquals(rate, 12.0 * impact * ic / sens, 0.000001)
+            }
+        }
+    }
+
+    @Test
+    fun `simulation zero or invalid settings preserve the original fallback`() {
+        for (rate in listOf(0.0, -1.0, 40.1, Double.NaN, Double.POSITIVE_INFINITY)) {
+            Assertions.assertEquals(8.0, simulationFallbackImpact(8.0, rate, 32.5, 5.0), 0.000001)
+        }
+        Assertions.assertEquals(8.0, simulationFallbackImpact(8.0, 40.0, 0.0, 5.0), 0.000001)
+        Assertions.assertEquals(8.0, simulationFallbackImpact(8.0, 40.0, 32.5, 0.0), 0.000001)
+    }
+
+    @Test
+    fun `simulation preference has a forty gram per hour ceiling and no sync spec`() {
+        Assertions.assertEquals(40.0, DoubleKey.SimulationMinCarbAbsorptionRate.max, 0.000001)
+        Assertions.assertEquals(0.0, DoubleKey.SimulationMinCarbAbsorptionRate.defaultValue, 0.000001)
+        Assertions.assertNull(DoubleKey.SimulationMinCarbAbsorptionRate.sync)
+        Assertions.assertEquals(12.0, DoubleKey.ApsSmbMin5MinCarbsImpact.max, 0.000001)
+    }
+
+    @Test
     fun `fromCarbs with isAAPSOrWeighted true calculates 5-minute carb impact correctly`() {
         // Arrange
         val carbAmount = 30.0
