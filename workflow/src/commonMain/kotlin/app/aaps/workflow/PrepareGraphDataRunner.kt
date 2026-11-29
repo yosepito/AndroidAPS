@@ -838,7 +838,12 @@ class PrepareGraphDataRunner(
             .map { GraphDataPoint(it.timestamp, profileUtil.fromMgdlToUnits(it.valueMgdl)) }
 
         data.cache.updateIobGraph(IobGraphData(iob = iobListCompose, predictions = iobPredictionsListCompose))
-        data.cache.updateAbsIobGraph(AbsIobGraphData(absIob = absIobListCompose))
+        data.cache.updateAbsIobGraph(
+            AbsIobGraphData(
+                absIob = absIobListCompose,
+                latestHistorical = absIobListCompose.lastOrNull { it.timestamp <= now }
+            )
+        )
         data.cache.updateCobGraph(CobGraphData(cob = cobListCompose, failOverPoints = cobFailOverListCompose))
         data.cache.updateActivityGraph(
             ActivityGraphData(
