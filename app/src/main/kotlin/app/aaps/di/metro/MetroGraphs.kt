@@ -1,6 +1,8 @@
 package app.aaps.di.metro
 
 import android.content.Context
+import app.aaps.core.data.plugin.PluginType
+import app.aaps.core.interfaces.pump.VirtualPump
 import app.aaps.core.interfaces.alerts.EatReminder
 import app.aaps.core.interfaces.alerts.LocalAlertUtils
 import app.aaps.core.interfaces.aps.Loop
@@ -205,7 +207,12 @@ class MetroGraphs(
         // to find in a log.
         problems.forEach { aapsLogger.error(LTag.CORE, "PLUGIN LIST: $it") }
 
-        return plugins
+        val pumps = plugins.filter { it.getType() == PluginType.PUMP }
+        check(pumps.size == 1 && pumps.single() is VirtualPump) {
+            "Simulation build requires exactly one virtual pump and no physical pump plugins"
+        }
+        // Do not publish simulated treatments to the user's real sync targets.
+        return plugins.filter { it.getType() != PluginType.SYNC }
     }
 
     /**
