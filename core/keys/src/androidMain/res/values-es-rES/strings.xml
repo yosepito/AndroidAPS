@@ -382,4 +382,6 @@ Conceptos cl</string>
     <string name="lgs_threshold_summary">Valor de glucosa por debajo del cual se suspende la insulina. El valor predeterminado utiliza el modelo de objetivo estándar. El usuario puede establecer un valor entre 60 mg/dl (3.3 mmol/l) y 100 mg/dl (5.5 mmol/l). Los valores inferiores a 65/3.6 darán como resultado el uso del modelo predeterminado.</string>
     <!-- IntentKey preferences -->
     <!--    Appearance preferences-->
+    <string name="simulation_min_carb_absorption_rate">Solo simulación: absorción mínima de HC (g/h)</string>
+    <string name="simulation_min_carb_absorption_summary">Respaldo experimental de Oref1 en gramos por hora (0–40). Cero conserva el respaldo original. Solo se aplica a la simulación con bomba virtual. Es una hipótesis del modelo, no una medición de absorción ni un ajuste terapéutico.</string>
 </resources>
