@@ -227,6 +227,7 @@ class SensitivityOref1Plugin(
         key = "sensitivity_oref1_settings",
         title = SensitivityStrings.absorption_settings_title,
         items = listOf(
+            DoubleKey.SimulationMinCarbAbsorptionRate,
             DoubleKey.ApsSmbMin5MinCarbsImpact,
             DoubleKey.AbsorptionCutOff,
             PreferenceSubScreenDef(
