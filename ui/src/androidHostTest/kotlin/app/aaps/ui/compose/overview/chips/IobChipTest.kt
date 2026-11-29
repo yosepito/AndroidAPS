@@ -36,6 +36,17 @@ class IobChipTest {
     }
 
     @Test
+    fun showsAbsoluteIobSeparately() {
+        compose.setContent {
+            MaterialTheme {
+                IobChip(state = IobUiState(text = "-0.25 U", iobTotal = -0.25, absText = "ABS: 0.95 U (1 min)"), onClick = {})
+            }
+        }
+        compose.onNodeWithText("-0.25 U").assertIsDisplayed()
+        compose.onNodeWithText("ABS: 0.95 U (1 min)").assertIsDisplayed()
+    }
+
+    @Test
     fun showsIobText_zeroValue() {
         compose.setContent {
             MaterialTheme {

@@ -133,7 +133,9 @@ data class IobGraphData(
  * Absolute IOB graph data: absolute IOB line only
  */
 data class AbsIobGraphData(
-    val absIob: List<GraphDataPoint>
+    val absIob: List<GraphDataPoint>,
+    // Historical sample at graph calculation time; never use future graph points as current IOB.
+    val latestHistorical: GraphDataPoint? = null
 )
 
 /**
