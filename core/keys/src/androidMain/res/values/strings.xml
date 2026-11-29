@@ -403,4 +403,6 @@
 
     <!--    Appearance preferences-->
 
+    <string name="simulation_min_carb_absorption_rate">Simulation only: minimum carb absorption (g/h)</string>
+    <string name="simulation_min_carb_absorption_summary">Experimental Oref1 fallback in grams per hour (0–40). Zero keeps the original fallback. Applies only to the virtual pump simulation. This is a model assumption, not measured absorption or a therapeutic setting.</string>
 </resources>
