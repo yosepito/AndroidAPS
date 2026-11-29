@@ -5,7 +5,9 @@ import app.aaps.core.interfaces.configuration.Config
 import app.aaps.core.interfaces.db.PersistenceLayer
 import app.aaps.core.interfaces.iob.IobCobCalculator
 import app.aaps.core.interfaces.overview.SensitivityOverview
+import app.aaps.core.interfaces.overview.graph.AbsIobGraphData
 import app.aaps.core.interfaces.overview.graph.CobGraphData
+import app.aaps.core.interfaces.overview.graph.GraphDataPoint
 import app.aaps.core.interfaces.overview.graph.IobGraphData
 import app.aaps.core.interfaces.overview.graph.OverviewDataCache
 import app.aaps.core.interfaces.resources.ResourceHelper
@@ -47,6 +49,7 @@ internal class ChipsViewModelTest {
         // are built at construction, so the cache graph flows they reference must be non-null.
         Dispatchers.setMain(StandardTestDispatcher())
         whenever(cache.iobGraphFlow).thenReturn(MutableStateFlow(IobGraphData(emptyList(), emptyList())))
+        whenever(cache.absIobGraphFlow).thenReturn(MutableStateFlow(AbsIobGraphData(emptyList())))
         whenever(cache.cobGraphFlow).thenReturn(MutableStateFlow(CobGraphData(emptyList(), emptyList())))
         whenever(cache.predictionsFlow).thenReturn(MutableStateFlow(emptyList()))
         sut =ChipsViewModel(cache, iobCobCalculator, loop, config, persistenceLayer, sensitivityOverview, rh, decimalFormatter, rxBus)
@@ -54,6 +57,21 @@ internal class ChipsViewModelTest {
 
     @AfterEach
     fun tearDown() = Dispatchers.resetMain()
+
+    @Test
+    fun `ABS uses only the recent historical sample and not a future prediction`() {
+        val now = 1_000_000L
+        val historical = GraphDataPoint(now - 60_000L, 1.25)
+        val future = GraphDataPoint(now + 60_000L, 9.0)
+        val graph = AbsIobGraphData(listOf(historical, future), historical)
+        assertThat(recentAbsoluteIobPoint(graph, now)).isEqualTo(historical)
+        assertThat(recentAbsoluteIobPoint(graph.copy(latestHistorical = future), now)).isNull()
+        assertThat(recentAbsoluteIobPoint(graph.copy(latestHistorical = historical.copy(timestamp = now - 600_001L)), now)).isNull()
+        assertThat(recentAbsoluteIobPoint(graph.copy(latestHistorical = historical.copy(value = Double.NaN)), now)).isNull()
+        assertThat(recentAbsoluteIobPoint(graph.copy(latestHistorical = historical.copy(value = -1.0)), now)).isNull()
+        assertThat(recentAbsoluteIobPoint(graph.copy(latestHistorical = historical.copy(value = 0.0)), now)?.value).isEqualTo(0.0)
+        assertThat(recentAbsoluteIobPoint(AbsIobGraphData(listOf(future)), now)).isNull()
+    }
 
     @Test
     fun `default uiState exposes empty initial values`() {
