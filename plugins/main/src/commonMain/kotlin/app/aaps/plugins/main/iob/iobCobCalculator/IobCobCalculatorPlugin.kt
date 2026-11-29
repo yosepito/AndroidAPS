@@ -162,6 +162,7 @@ class IobCobCalculatorPlugin(
             preferences.observe(DoubleKey.AbsorptionMaxTime).drop(1).map {},
             preferences.observe(DoubleKey.ApsAmaMin5MinCarbsImpact).drop(1).map {},
             preferences.observe(DoubleKey.ApsSmbMin5MinCarbsImpact).drop(1).map {},
+            preferences.observe(DoubleKey.SimulationMinCarbAbsorptionRate).drop(1).map {},
             preferences.observe(DoubleKey.AbsorptionCutOff).drop(1).map {},
             preferences.observe(DoubleKey.AutosensMax).drop(1).map {},
             preferences.observe(DoubleKey.AutosensMin).drop(1).map {},
