@@ -1,5 +1,6 @@
 package app.aaps.ui.compose.overview.chips
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -76,12 +77,20 @@ internal fun IobChip(
                         modifier = Modifier.size(AapsSpacing.chipIconSize)
                     )
                 }
-                Text(
-                    text = state.text,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.padding(start = if (showIcon) AapsSpacing.medium else 0.dp)
-                )
+                Column(modifier = Modifier.padding(start = if (showIcon) AapsSpacing.medium else 0.dp)) {
+                    Text(
+                        text = state.text,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                    state.absText?.let {
+                        Text(
+                            text = it,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    }
+                }
             }
         }
     }
