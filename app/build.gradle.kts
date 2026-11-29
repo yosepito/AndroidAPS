@@ -115,6 +115,10 @@ val generateAppStringOwners = tasks.register<GenerateStringOwnerRegistryTask>("g
 // AGP will not take a Provider through the SourceSet API, so the directory is attached per variant.
 // addGeneratedSourceDirectory also wires the task dependency, which a bare srcDir would not.
 androidComponents {
+    // This branch is a simulation-only Android application, never a production/release APK.
+    beforeVariants(selector().all()) { variant ->
+        variant.enable = variant.buildType == "debug" && variant.productFlavors.any { it.second == "full" }
+    }
     onVariants { variant ->
         variant.sources.kotlin?.addGeneratedSourceDirectory(generateAppStringOwners, GenerateStringOwnerRegistryTask::outputDir)
     }
@@ -141,10 +145,10 @@ android {
     productFlavors {
         create("full") {
             isDefault = true
-            applicationId = "info.nightscout.androidaps"
+            applicationId = "info.nightscout.androidaps.simulation"
             dimension = "standard"
-            resValue("string", "app_name", "AAPS")
-            versionName = Versions.appVersion
+            resValue("string", "app_name", "AAPS SIMULATION")
+            versionName = Versions.appVersion + "-simulation"
             manifestPlaceholders["appIcon"] = "@mipmap/ic_launcher"
             manifestPlaceholders["appIconRound"] = "@mipmap/ic_launcher_round"
         }
@@ -265,13 +269,10 @@ dependencies {
     // verified by building an APK with comboctl un-excluded. Keeping
     // them out of this list would only be tidiness, and it is tidiness that has to be maintained by
     // hand every time a module is added.
-    val pumpExclusions = setOf(":pump:virtual")
-    rootProject.subprojects
-        .filter { it.path.startsWith(":pump:") && it.path !in pumpExclusions && it.buildFile.exists() }
-        .forEach {
-            "fullImplementation"(project(it.path))
-            "pumpcontrolImplementation"(project(it.path))
-        }
+    // Fail at configuration if a physical pump module is reintroduced into this simulation tree.
+    check(rootProject.subprojects.none {
+        it.path.startsWith(":pump:") && it.path != ":pump:virtual" && it.buildFile.exists()
+    }) { "Simulation build must not include physical pump modules" }
 
     implementation(libs.androidx.core)
     implementation(libs.androidx.lifecycle.process)
