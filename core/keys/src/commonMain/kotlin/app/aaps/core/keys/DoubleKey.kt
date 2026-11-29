@@ -175,6 +175,16 @@ enum class DoubleKey(
         unitType = UnitType.DOUBLE,
         sync = SyncSpec(SyncChannel.Cold, SyncDirection.Bidirectional)
     ),
+    // Dedicated experimental key; the original SMB impact key and its 12 mg/dL/5 min ceiling remain unchanged.
+    SimulationMinCarbAbsorptionRate(
+        key = "simulation_only_min_carb_absorption_g_per_hour",
+        defaultValue = 0.0,
+        min = 0.0,
+        max = 40.0,
+        title = KeysStrings.simulation_min_carb_absorption_rate,
+        summary = KeysStrings.simulation_min_carb_absorption_summary,
+        unitType = UnitType.DOUBLE
+    ),
     AbsorptionCutOff(
         key = "absorption_cutoff",
         defaultValue = 6.0,
